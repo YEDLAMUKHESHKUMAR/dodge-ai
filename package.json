@@ -1,0 +1,13 @@
+{
+  "name": "dodge-ai-backend",
+  "version": "1.0.0",
+  "description": "ERP order-to-cash exploration backend",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
