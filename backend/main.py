@@ -3,20 +3,29 @@ FastAPI backend for the SAP O2C Graph Intelligence System.
 """
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv(dotenv_path=str(__file__).replace("main.py", "../.env"))
+load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from db import load_all_data, get_connection, get_stats
-from graph import (
-    get_neighbors, search_nodes, get_overview_graph,
-    trace_billing_flow, NODE_COLORS, NODE_LABELS,
-)
-from llm import run_pipeline
+try:
+    from backend.db import load_all_data, get_connection, get_stats
+    from backend.graph import (
+        get_neighbors, search_nodes, get_overview_graph,
+        trace_billing_flow, NODE_COLORS, NODE_LABELS,
+    )
+    from backend.llm import run_pipeline
+except ImportError:
+    from db import load_all_data, get_connection, get_stats
+    from graph import (
+        get_neighbors, search_nodes, get_overview_graph,
+        trace_billing_flow, NODE_COLORS, NODE_LABELS,
+    )
+    from llm import run_pipeline
 
 
 
@@ -141,4 +150,4 @@ def chat(req: ChatRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
