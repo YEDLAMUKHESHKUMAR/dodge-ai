@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import ForceGraph2D from 'react-force-graph-2d'
-import axios from 'axios'
+import { api } from '../lib/api'
 
 const NODE_TYPE_ORDER = [
   'customer', 'sales_order', 'sales_order_item', 'product',
@@ -21,16 +21,15 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
   const searchRef = useRef()
   const debounceRef = useRef()
 
-  // Load meta (colors, labels) and initial overview graph
   useEffect(() => {
-    axios.get('/api/graph/meta').then(r => setMeta(r.data))
+    api.get('/api/graph/meta').then(r => setMeta(r.data))
     loadOverview()
   }, [])
 
   const loadOverview = async () => {
     setLoading(true)
     try {
-      const r = await axios.get('/api/graph/overview?sample=10')
+      const r = await api.get('/api/graph/overview?sample=10')
       mergeGraph(r.data.nodes, r.data.links, true)
     } catch (e) {
       console.error('Overview load failed', e)
@@ -39,7 +38,6 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
     }
   }
 
-  // Merge new nodes/links into the existing graph (deduplicate)
   const mergeGraph = useCallback((newNodes, newLinks, reset = false) => {
     setGraphData(prev => {
       const baseNodes = reset ? [] : prev.nodes
@@ -65,14 +63,13 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
     })
   }, [])
 
-  // Search with debounce
   useEffect(() => {
     clearTimeout(debounceRef.current)
     if (!search.trim()) { setSearchResults([]); return }
     debounceRef.current = setTimeout(async () => {
       setSearching(true)
       try {
-        const r = await axios.get(`/api/graph/search?q=${encodeURIComponent(search)}`)
+        const r = await api.get(`/api/graph/search?q=${encodeURIComponent(search)}`)
         setSearchResults(r.data.results)
       } catch (e) {
         setSearchResults([])
@@ -82,14 +79,13 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
     }, 300)
   }, [search])
 
-  // Expand a node: load its neighbors and add to graph
   const expandNode = useCallback(async (nodeType, nodeId) => {
     const key = `${nodeType}::${nodeId}`
     if (expandedIds.has(key)) return
     setExpandedIds(prev => new Set([...prev, key]))
     setLoading(true)
     try {
-      const r = await axios.get(`/api/graph/node/${nodeType}/${encodeURIComponent(nodeId)}`)
+      const r = await api.get(`/api/graph/node/${nodeType}/${encodeURIComponent(nodeId)}`)
       mergeGraph(r.data.nodes, r.data.links)
     } catch (e) {
       console.error('Expand failed', e)
@@ -98,23 +94,19 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
     }
   }, [expandedIds, mergeGraph])
 
-  // Add a search result node to the graph and expand it
   const addFromSearch = async (result) => {
     setSearch('')
     setSearchResults([])
     await expandNode(result.type, result.id)
   }
 
-  // Node click handler
   const handleNodeClick = useCallback((node) => {
     onNodeSelect && onNodeSelect(node)
     expandNode(node.type, node.nodeId)
-    // Center camera on the clicked node
     fgRef.current?.centerAt(node.x, node.y, 400)
     fgRef.current?.zoom(2, 400)
   }, [expandNode, onNodeSelect])
 
-  // Custom node rendering
   const drawNode = useCallback((node, ctx, globalScale) => {
     const isHighlighted = highlightIds.includes(node.id)
     const isExpanded = expandedIds.has(node.id)
@@ -122,7 +114,6 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
     const fontSize = Math.max(10 / globalScale, 3)
     const r = isHighlighted ? 9 : 7
 
-    // Glow for highlighted
     if (isHighlighted) {
       ctx.beginPath()
       ctx.arc(node.x, node.y, r + 4, 0, 2 * Math.PI)
@@ -130,13 +121,11 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
       ctx.fill()
     }
 
-    // Node circle
     ctx.beginPath()
     ctx.arc(node.x, node.y, r, 0, 2 * Math.PI)
     ctx.fillStyle = node.color || '#aaa'
     ctx.fill()
 
-    // Expanded ring
     if (isExpanded) {
       ctx.beginPath()
       ctx.arc(node.x, node.y, r + 2, 0, 2 * Math.PI)
@@ -145,16 +134,14 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
       ctx.stroke()
     }
 
-    // Label (only when zoomed enough)
     if (globalScale > 0.8) {
       ctx.font = `${fontSize}px Inter, sans-serif`
       ctx.fillStyle = '#e2e8f0'
       ctx.textAlign = 'center'
-      ctx.fillText(label.length > 18 ? label.slice(0, 17) + 'â€¦' : label, node.x, node.y + r + fontSize + 1)
+      ctx.fillText(label.length > 18 ? label.slice(0, 17) + '…' : label, node.x, node.y + r + fontSize + 1)
     }
   }, [highlightIds, expandedIds])
 
-  // Link rendering
   const drawLink = useCallback((link, ctx, globalScale) => {
     const start = link.source
     const end = link.target
@@ -167,7 +154,6 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
     ctx.lineWidth = 1 / globalScale
     ctx.stroke()
 
-    // Edge label
     if (globalScale > 1.2 && link.label) {
       const mx = (start.x + end.x) / 2
       const my = (start.y + end.y) / 2
@@ -181,18 +167,16 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#0f1117' }}>
-      {/* Toolbar */}
       <div style={{
         position: 'absolute', top: 12, left: 12, right: 12,
         zIndex: 10, display: 'flex', gap: 8, alignItems: 'flex-start'
       }}>
-        {/* Search box */}
         <div style={{ position: 'relative', flex: 1, maxWidth: 360 }}>
           <input
             ref={searchRef}
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search: order ID, customer, product, billing docâ€¦"
+            placeholder="Search: order ID, customer, product, billing doc…"
             style={{
               width: '100%', padding: '8px 36px 8px 12px',
               background: '#1a1d2e', border: '1px solid #2e3150',
@@ -207,9 +191,8 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
                 position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
                 background: 'none', border: 'none', color: '#8892b0', cursor: 'pointer', fontSize: 16
               }}
-            >Ã—</button>
+            >×</button>
           )}
-          {/* Dropdown */}
           {searchResults.length > 0 && (
             <div style={{
               position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4,
@@ -247,18 +230,17 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
               position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4,
               background: '#1a1d2e', border: '1px solid #2e3150', borderRadius: 8,
               padding: '10px 12px', color: '#8892b0', fontSize: 12
-            }}>Searchingâ€¦</div>
+            }}>Searching…</div>
           )}
         </div>
 
-        {/* Buttons */}
         <button
           onClick={loadOverview}
           style={{
             padding: '8px 14px', background: '#242840', border: '1px solid #2e3150',
             borderRadius: 8, color: '#e2e8f0', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap'
           }}
-        >âŸ³ Overview</button>
+        >? Overview</button>
 
         <button
           onClick={() => setGraphData({ nodes: [], links: [] })}
@@ -266,7 +248,7 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
             padding: '8px 14px', background: '#242840', border: '1px solid #2e3150',
             borderRadius: 8, color: '#8892b0', cursor: 'pointer', fontSize: 12
           }}
-        >âœ• Clear</button>
+        >? Clear</button>
 
         <button
           onClick={() => setShowLegend(v => !v)}
@@ -277,16 +259,14 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
         >{showLegend ? 'Hide' : 'Show'} Legend</button>
       </div>
 
-      {/* Loading indicator */}
       {loading && (
         <div style={{
           position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)',
           background: '#242840', border: '1px solid #2e3150', borderRadius: 6,
           padding: '5px 14px', color: '#8892b0', fontSize: 12, zIndex: 10
-        }}>Loadingâ€¦</div>
+        }}>Loading…</div>
       )}
 
-      {/* Legend */}
       {showLegend && (
         <div style={{
           position: 'absolute', bottom: 16, left: 16, zIndex: 10,
@@ -301,24 +281,22 @@ export default function GraphView({ onNodeSelect, highlightIds = [] }) {
             </div>
           ))}
           <div style={{ fontSize: 10, color: '#8892b0', marginTop: 8, borderTop: '1px solid #2e3150', paddingTop: 6 }}>
-            Click node to expand â€¢ {graphData.nodes.length} nodes â€¢ {graphData.links.length} edges
+            Click node to expand • {graphData.nodes.length} nodes • {graphData.links.length} edges
           </div>
         </div>
       )}
 
-      {/* Empty state */}
       {graphData.nodes.length === 0 && !loading && (
         <div style={{
           position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
           textAlign: 'center', color: '#8892b0', zIndex: 5, pointerEvents: 'none'
         }}>
-          <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.4 }}>â¬¡</div>
+          <div style={{ fontSize: 40, marginBottom: 12, opacity: 0.4 }}>?</div>
           <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>No nodes yet</div>
           <div style={{ fontSize: 13 }}>Search for an entity or click "Overview" to explore the O2C graph</div>
         </div>
       )}
 
-      {/* Force Graph */}
       <ForceGraph2D
         ref={fgRef}
         graphData={graphData}

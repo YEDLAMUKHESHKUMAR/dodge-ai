@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import axios from 'axios'
+import { api } from '../lib/api'
 
 const EXAMPLE_QUERIES = [
   'Which products are associated with the highest number of billing documents?',
@@ -14,7 +14,7 @@ export default function ChatPanel({ onHighlightNodes }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: 'Hello! Ask me anything about the SAP Order-to-Cash dataset — orders, deliveries, billing documents, payments, customers, or products.',
+      content: 'Hello! Ask me anything about the SAP Order-to-Cash dataset � orders, deliveries, billing documents, payments, customers, or products.',
       sql: null,
       rows: [],
       columns: [],
@@ -41,7 +41,7 @@ export default function ChatPanel({ onHighlightNodes }) {
     setLoading(true)
 
     try {
-      const r = await axios.post('/api/chat', { question: q })
+      const r = await api.post('/api/chat', { question: q })
       const { answer, sql, rows, columns, is_on_topic, total_rows } = r.data
       const assistantMsg = {
         role: 'assistant',
@@ -79,23 +79,20 @@ export default function ChatPanel({ onHighlightNodes }) {
       display: 'flex', flexDirection: 'column', height: '100%',
       background: '#1a1d2e', borderLeft: '1px solid #2e3150'
     }}>
-      {/* Header */}
       <div style={{
         padding: '14px 16px', borderBottom: '1px solid #2e3150',
         display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0
       }}>
-        <span style={{ fontSize: 18 }}>💬</span>
+        <span style={{ fontSize: 18 }}>??</span>
         <div>
           <div style={{ fontWeight: 600, fontSize: 13, color: '#e2e8f0' }}>Query Assistant</div>
-          <div style={{ fontSize: 11, color: '#8892b0' }}>Natural language → SQL → Answer</div>
+          <div style={{ fontSize: 11, color: '#8892b0' }}>Natural language ? SQL ? Answer</div>
         </div>
       </div>
 
-      {/* Messages */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 14px' }}>
         {messages.map((msg, idx) => (
           <div key={idx} style={{ marginBottom: 16 }}>
-            {/* Role label */}
             <div style={{
               fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
               textTransform: 'uppercase', marginBottom: 5,
@@ -104,7 +101,6 @@ export default function ChatPanel({ onHighlightNodes }) {
               {msg.role === 'user' ? 'You' : 'Assistant'}
             </div>
 
-            {/* Bubble */}
             <div style={{
               background: msg.role === 'user' ? '#242840' : 'transparent',
               border: msg.role === 'user' ? '1px solid #2e3150' : 'none',
@@ -115,7 +111,6 @@ export default function ChatPanel({ onHighlightNodes }) {
               {msg.content}
             </div>
 
-            {/* SQL accordion */}
             {msg.sql && (
               <div style={{ marginTop: 8 }}>
                 <button
@@ -126,7 +121,7 @@ export default function ChatPanel({ onHighlightNodes }) {
                     alignItems: 'center', gap: 4
                   }}
                 >
-                  <span style={{ fontSize: 9 }}>{expandedSql[idx] ? '▼' : '▶'}</span>
+                  <span style={{ fontSize: 9 }}>{expandedSql[idx] ? '?' : '?'}</span>
                   View SQL
                 </button>
                 {expandedSql[idx] && (
@@ -140,7 +135,6 @@ export default function ChatPanel({ onHighlightNodes }) {
               </div>
             )}
 
-            {/* Data table accordion */}
             {msg.rows && msg.rows.length > 0 && (
               <div style={{ marginTop: 6 }}>
                 <button
@@ -151,7 +145,7 @@ export default function ChatPanel({ onHighlightNodes }) {
                     alignItems: 'center', gap: 4
                   }}
                 >
-                  <span style={{ fontSize: 9 }}>{expandedTable[idx] ? '▼' : '▶'}</span>
+                  <span style={{ fontSize: 9 }}>{expandedTable[idx] ? '?' : '?'}</span>
                   Show data ({msg.total_rows ?? msg.rows.length} rows)
                 </button>
                 {expandedTable[idx] && (
@@ -182,7 +176,7 @@ export default function ChatPanel({ onHighlightNodes }) {
                                 padding: '5px 8px', maxWidth: 180,
                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
                               }} title={String(row[c] ?? '')}>
-                                {row[c] != null ? String(row[c]) : '—'}
+                                {row[c] != null ? String(row[c]) : '�'}
                               </td>
                             ))}
                           </tr>
@@ -201,7 +195,6 @@ export default function ChatPanel({ onHighlightNodes }) {
           </div>
         ))}
 
-        {/* Loading bubble */}
         {loading && (
           <div style={{ marginBottom: 16 }}>
             <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 5, color: '#4A90D9' }}>Assistant</div>
@@ -218,7 +211,6 @@ export default function ChatPanel({ onHighlightNodes }) {
         <div ref={bottomRef} />
       </div>
 
-      {/* Example queries */}
       {messages.length <= 1 && (
         <div style={{ padding: '0 14px 8px', flexShrink: 0 }}>
           <div style={{ fontSize: 11, color: '#8892b0', marginBottom: 6 }}>Try these:</div>
@@ -243,7 +235,6 @@ export default function ChatPanel({ onHighlightNodes }) {
         </div>
       )}
 
-      {/* Input area */}
       <div style={{
         padding: '10px 14px', borderTop: '1px solid #2e3150',
         flexShrink: 0, display: 'flex', gap: 8, alignItems: 'flex-end'
@@ -253,7 +244,7 @@ export default function ChatPanel({ onHighlightNodes }) {
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="Ask about orders, deliveries, billing, payments…"
+          placeholder="Ask about orders, deliveries, billing, payments�"
           rows={2}
           style={{
             flex: 1, background: '#0f1117', border: '1px solid #2e3150',
@@ -274,7 +265,7 @@ export default function ChatPanel({ onHighlightNodes }) {
             fontSize: 13, fontWeight: 600, transition: 'background 0.15s', flexShrink: 0
           }}
         >
-          {loading ? '…' : 'Send'}
+          {loading ? '�' : 'Send'}
         </button>
       </div>
 
