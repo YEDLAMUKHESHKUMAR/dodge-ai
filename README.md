@@ -317,10 +317,10 @@ VITE_API_BASE_URL=https://dodge-ai-io41.onrender.com
 
 ## AI Coding Logs
 
-This repository includes AI session artifacts used during development:
+This repository includes AI session artifacts in the top-level `sessions/` folder:
 
-- [`AI_CODING_SESSION_SUMMARY.md`](D:\Codes\AI\dodge-ai\AI_CODING_SESSION_SUMMARY.md)
-- [`AI_CHAT_TRANSCRIPT.md`](D:\Codes\AI\dodge-ai\AI_CHAT_TRANSCRIPT.md)
+- `sessions/AI_CODING_SESSION_SUMMARY.md`
+- `sessions/AI_CHAT_TRANSCRIPT.md`
 
 These files document:
 
